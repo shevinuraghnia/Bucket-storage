@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bucket Storage</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h1 class="brand">Bucket Storage</h1>
+      <button id="btnBuatBucket" class="btn btn-primary btn-full">Buat bucket</button>
+
+      <div id="bucketList" class="bucket-list"></div>
+
+      <div id="totalInfo" class="sidebar-footer">
+        Total terpakai: 0 B di 0 bucket
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="toolbar">
+        <div id="breadcrumb" class="bucket-heading">-</div>
+
+        <div class="actions">
+          <input type="text" id="searchInput" class="input-search" placeholder="Cari nama...">
+          <button id="btnFolderBaru" class="btn btn-default">Folder baru</button>
+          <button id="btnUnggah" class="btn btn-primary">Unggah file</button>
+          <button id="btnHapusBucket" class="btn btn-danger">Hapus bucket</button>
+          <input type="file" id="fileInput" multiple hidden>
+        </div>
+      </div>
+
+      <div id="dropzone" class="dropzone">
+        Seret file ke sini untuk mengunggah ke -/
+      </div>
+
+      <div id="fileContainer" class="file-box">
+        <div class="empty-msg">Folder ini kosong. Unggah file atau buat folder baru.</div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Dialog input sederhana untuk nama bucket / folder -->
+  <div id="dialogModal" class="modal hidden">
+    <div class="modal-card">
+      <h3 id="dialogTitle">Buat bucket</h3>
+      <form id="dialogForm">
+        <input type="text" id="dialogInput" placeholder="Masukkan nama..." required>
+        <div class="modal-btns">
+          <button type="button" id="dialogCancel" class="btn btn-default">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
