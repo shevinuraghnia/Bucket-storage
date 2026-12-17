@@ -13,18 +13,10 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '../frontend')));
 
-// Lokasi folder penyimpanan bucket
 const defaultDir = path.join(__dirname, 'storage/buckets');
 const BUCKET_DIR = process.env.VERCEL
   ? path.join(os.tmpdir(), 'bucket-storage-data')
   : defaultDir;
-
-if (!fs.existsSync(BUCKET_DIR)) {
-  fs.mkdirSync(BUCKET_DIR, { recursive: true });
-  if (process.env.VERCEL && fs.existsSync(defaultDir)) {
-    fs.cpSync(defaultDir, BUCKET_DIR, { recursive: true });
-  }
-}
 
 const urutanDefault = [
   'bucket-akademik',
@@ -34,7 +26,25 @@ const urutanDefault = [
   'bucket-arsip'
 ];
 
-// Hitung jumlah file dan ukuran folder secara rekursif
+if (!fs.existsSync(BUCKET_DIR)) {
+  fs.mkdirSync(BUCKET_DIR, { recursive: true });
+}
+
+if (process.env.VERCEL && fs.existsSync(defaultDir)) {
+  try {
+    fs.cpSync(defaultDir, BUCKET_DIR, { recursive: true, force: false });
+  } catch (err) {
+    console.error('Gagal menyalin bucket awal:', err);
+  }
+}
+
+for (const namaBucket of urutanDefault) {
+  const bPath = path.join(BUCKET_DIR, namaBucket);
+  if (!fs.existsSync(bPath)) {
+    fs.mkdirSync(bPath, { recursive: true });
+  }
+}
+
 function hitungIsiFolder(dirPath) {
   let fileCount = 0;
   let totalSize = 0;
@@ -64,7 +74,6 @@ function amankanPath(base, target = '') {
   return full;
 }
 
-// Ambil semua bucket
 app.get('/api/buckets', (req, res) => {
   const entries = fs.readdirSync(BUCKET_DIR, { withFileTypes: true });
   let totalSize = 0;
@@ -93,7 +102,6 @@ app.get('/api/buckets', (req, res) => {
   res.json({ buckets, totalSize });
 });
 
-// Buat bucket baru
 app.post('/api/buckets', (req, res) => {
   const nama = String(req.body.name || '')
     .trim()
@@ -109,7 +117,6 @@ app.post('/api/buckets', (req, res) => {
   res.json({ name: nama });
 });
 
-// Hapus bucket
 app.delete('/api/buckets/:bucket', (req, res) => {
   const target = amankanPath(BUCKET_DIR, req.params.bucket);
   if (fs.existsSync(target)) {
@@ -118,7 +125,6 @@ app.delete('/api/buckets/:bucket', (req, res) => {
   res.json({ deleted: true });
 });
 
-// Lihat daftar folder dan file di dalam bucket
 app.get('/api/buckets/:bucket/items', (req, res) => {
   const folderRel = String(req.query.folder || '').replace(/^\/+|\/+$/g, '');
   const bucketPath = amankanPath(BUCKET_DIR, req.params.bucket);
@@ -159,7 +165,6 @@ app.get('/api/buckets/:bucket/items', (req, res) => {
   res.json({ folders, files });
 });
 
-// Buat folder baru di dalam bucket
 app.post('/api/buckets/:bucket/folders', (req, res) => {
   const parent = String(req.body.parent || '').replace(/^\/+|\/+$/g, '');
   const nama = String(req.body.name || '').trim().replace(/[<>:"/\\|?*]/g, '_');
@@ -173,7 +178,6 @@ app.post('/api/buckets/:bucket/folders', (req, res) => {
   res.json({ name: nama, path: rel });
 });
 
-// Hapus folder
 app.delete('/api/buckets/:bucket/folders', (req, res) => {
   const bucketPath = amankanPath(BUCKET_DIR, req.params.bucket);
   const target = amankanPath(bucketPath, req.query.path || '');
@@ -183,7 +187,6 @@ app.delete('/api/buckets/:bucket/folders', (req, res) => {
   res.json({ deleted: true });
 });
 
-// Upload file ke bucket / folder
 app.post('/api/buckets/:bucket/upload', upload.array('files'), (req, res) => {
   const folderRel = String(req.body.folder || '').replace(/^\/+|\/+$/g, '');
   const bucketPath = amankanPath(BUCKET_DIR, req.params.bucket);
@@ -199,7 +202,6 @@ app.post('/api/buckets/:bucket/upload', upload.array('files'), (req, res) => {
   res.json({ uploaded: (req.files || []).length });
 });
 
-// Download / buka file
 app.get('/api/buckets/:bucket/download', (req, res) => {
   const bucketPath = amankanPath(BUCKET_DIR, req.params.bucket);
   const filePath = amankanPath(bucketPath, req.query.path || '');
@@ -207,7 +209,6 @@ app.get('/api/buckets/:bucket/download', (req, res) => {
   res.download(filePath);
 });
 
-// Hapus file
 app.delete('/api/buckets/:bucket/files', (req, res) => {
   const bucketPath = amankanPath(BUCKET_DIR, req.params.bucket);
   const filePath = amankanPath(bucketPath, req.query.path || '');
@@ -217,7 +218,6 @@ app.delete('/api/buckets/:bucket/files', (req, res) => {
   res.json({ deleted: true });
 });
 
-// Pencarian file berdasarkan nama di seluruh bucket
 app.get('/api/search', (req, res) => {
   const q = String(req.query.q || '').trim().toLowerCase();
   if (!q) return res.json({ results: [] });
@@ -265,3 +265,5 @@ if (process.env.NODE_ENV !== 'production') {
     console.log(`Server berjalan di http://localhost:${PORT}`);
   });
 }
+
+module.exports = app;
